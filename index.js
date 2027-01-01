@@ -2,7 +2,6 @@
     const MODULE_NAME = 'gl_survival_director';
     const PROMPT_KEY = 'gl_director_injection';
 
-    // 加密主线库：界面只展示悬疑代号，完整大纲仅在后台偷偷注入给AI
     const STORY_STAGES = [
         {
             id: 'none',
@@ -42,7 +41,6 @@
         }
     ];
 
-    // 盲盒随机事件池（点击后随机抽一个偷偷注入，不剧透给用户）
     const BLIND_EVENTS = [
         '请立刻通过车载管家「爆爆」拉响系统提示，发布一个限时【公路突发任务】（包含明确目标、时间限制与丰厚奖励，如稀有道具卡或升级核心），但不要直接说出最优解，留给独孤求败与{{user}}商讨探索。',
         '请在公路前方安排偶遇一位神秘的非人原住民NPC（如狐狸家族商队、怪物商人小紫/小绿，或公路垃圾站管事），对方手里藏着看似鸡肋实则暗藏玄机的稀有物品，触发一场博弈或卡漏洞白嫖的趣味互动。',
@@ -86,9 +84,7 @@
         const parts = [];
 
         const stage = STORY_STAGES.find(s => s.id === settings.stageId);
-        if (stage && stage.prompt) {
-            parts.push(stage.prompt);
-        }
+        if (stage && stage.prompt) parts.push(stage.prompt);
         if (settings.activeDungeon && settings.activeDungeon.trim()) {
             parts.push(`【当前已秘密载入的盲盒副本企划（严禁一次性剧透全部规则与破局点！请通过场景细节、系统播报与NPC线索让{{user}}和独孤求败一步步探索发现）】\n${settings.activeDungeon.trim()}`);
         }
@@ -96,8 +92,7 @@
             parts.push(`【导演实时剧情指令（请在下一轮回复中自然触发）】\n${settings.customEvent.trim()}`);
         }
 
-        const finalPrompt = parts.join('\n\n');
-        ctx.setExtensionPrompt(PROMPT_KEY, finalPrompt, 1, 2);
+        ctx.setExtensionPrompt(PROMPT_KEY, parts.join('\n\n'), 1, 2);
         updateStatusFooter(settings);
     }
 
@@ -111,16 +106,31 @@
     }
 
     function initUI() {
-        if (document.getElementById('gl-dir-fab')) return;
+        if (!document.body || document.getElementById('gl-dir-fab')) return;
 
+        // 1. 强力置顶悬浮按钮（自带内联样式防主题覆盖）
         const fab = document.createElement('div');
         fab.id = 'gl-dir-fab';
         fab.textContent = 'DIR';
         fab.title = '打开末路求生·AI导演主脑';
+        fab.style.cssText = 'position:fixed !important;right:14px !important;bottom:160px !important;z-index:999999 !important;width:44px !important;height:44px !important;border-radius:8px !important;background:linear-gradient(135deg,#002FA7,#0b1530) !important;border:1.5px solid #38bdf8 !important;color:#e0f2fe !important;font-family:monospace !important;font-size:12px !important;font-weight:bold !important;display:flex !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;box-shadow:0 0 16px rgba(0,47,167,0.9) !important;';
         document.body.appendChild(fab);
 
+        // 2. 扩展菜单里的备用入口按钮
+        const extContainer = document.getElementById('extensions_settings');
+        if (extContainer && !document.getElementById('gl-dir-ext-btn')) {
+            const extBox = document.createElement('div');
+            extBox.id = 'gl-dir-ext-btn';
+            extBox.style.cssText = 'margin:8px 0;padding:8px 12px;background:#060b18;border:1px solid #38bdf8;border-radius:6px;color:#e0f2fe;text-align:center;cursor:pointer;font-weight:bold;font-size:13px;';
+            extBox.textContent = '打开【末路求生·AI导演主脑】面板';
+            extBox.onclick = () => document.getElementById('gl-dir-overlay')?.classList.add('is-open');
+            extContainer.prepend(extBox);
+        }
+
+        // 3. 主面板
         const overlay = document.createElement('div');
         overlay.id = 'gl-dir-overlay';
+        overlay.style.zIndex = '1000000';
         overlay.innerHTML = `
             <div id="gl-dir-panel">
                 <div class="gl-dir-header">
@@ -135,13 +145,11 @@
                 </div>
 
                 <div class="gl-dir-content">
-                    <!-- 标签1：加密主线 -->
                     <div class="gl-tab-pane active" id="gl-pane-story">
                         <div style="font-size:11px;color:#7dd3fc;">主线内容已开启防剧透加密，选中后仅在后台引导AI推进：</div>
                         <div id="gl-stage-list" style="display:flex;flex-direction:column;gap:8px;"></div>
                     </div>
 
-                    <!-- 标签2：盲盒副本构思器 -->
                     <div class="gl-tab-pane" id="gl-pane-dungeon">
                         <div style="font-size:11px;color:#7dd3fc;">AI将在后台秘密构思新副本（含规则与隐藏破局点）并直接加密载入，保留完整探索感：</div>
                         <div class="gl-row">
@@ -170,7 +178,6 @@
                         </details>
                     </div>
 
-                    <!-- 标签3：导演盲盒事件 -->
                     <div class="gl-tab-pane" id="gl-pane-director">
                         <div style="font-size:11px;color:#7dd3fc;">不想自己想剧情？点一下随机盲盒，下一轮直接触发未知事件：</div>
                         <button class="gl-btn" id="gl-act-blind" style="padding:11px;">触发 1 个未知盲盒事件（防剧透）</button>
@@ -258,7 +265,6 @@
             };
         });
 
-        // 秘密生成并直接加密载入盲盒副本
         const genBtn = document.getElementById('gl-dg-gen-btn');
         genBtn.onclick = async () => {
             const ctx = getSTContext();
@@ -304,7 +310,6 @@
             alert('已保存并重新载入！');
         };
 
-        // 触发未知盲盒事件
         document.getElementById('gl-act-blind').onclick = () => {
             const picked = BLIND_EVENTS[Math.floor(Math.random() * BLIND_EVENTS.length)];
             settings.customEvent = picked;
@@ -335,7 +340,12 @@
         syncPromptToST();
     }
 
-    jQuery(async () => {
+    // 多重保险启动，确保酒馆1.16.0必加载
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initUI);
+    } else {
         initUI();
-    });
+    }
+    setTimeout(initUI, 1200);
+    setTimeout(initUI, 3000);
 })();
