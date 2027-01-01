@@ -1,7 +1,6 @@
 (function () {
     const MODULE_NAME = 'gl_survival_director';
     const PROMPT_KEY = 'gl_director_injection';
-    // 专属绑定角色名关键词（只有聊这个角色时才会激活插件）
     const BOUND_CHAR_KEYWORD = '独孤求败';
 
     const STORY_STAGES = [
@@ -64,7 +63,6 @@
         return window.SillyTavern?.getContext ? window.SillyTavern.getContext() : null;
     }
 
-    // 判断当前是否处于【独孤求败】的聊天中
     function isBoundCharacterActive() {
         const ctx = getSTContext();
         if (!ctx) return false;
@@ -94,17 +92,16 @@
         const extBtn = document.getElementById('gl-dir-ext-btn');
         const overlay = document.getElementById('gl-dir-overlay');
 
-        // 如果不是独孤求败，自动休眠并清空注入，绝不污染别的角色卡
         if (!isBoundCharacterActive()) {
             ctx.setExtensionPrompt(PROMPT_KEY, '', 1, 2);
-            if (fab) fab.classList.remove('is-visible');
+            if (fab) fab.style.setProperty('display', 'none', 'important');
             if (overlay) overlay.classList.remove('is-open');
             if (extBtn) extBtn.textContent = '【末路求生主脑】已绑定独孤求败（当前休眠中）';
             return;
         }
 
-        // 是独孤求败，显示按钮并注入提示词
-        if (fab) fab.classList.add('is-visible');
+        // 强行显示悬浮球（无视外部CSS缓存）
+        if (fab) fab.style.setProperty('display', 'flex', 'important');
         if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑】面板（已激活）';
 
         const settings = loadSettings();
@@ -135,10 +132,12 @@
     function initUI() {
         if (!document.body || document.getElementById('gl-dir-fab')) return;
 
+        // 悬浮球：全内联最高优先级样式，绝不被遮挡
         const fab = document.createElement('div');
         fab.id = 'gl-dir-fab';
         fab.textContent = 'DIR';
         fab.title = '打开末路求生·AI导演主脑';
+        fab.style.cssText = 'position:fixed !important;right:14px !important;bottom:160px !important;z-index:2147483646 !important;width:44px !important;height:44px !important;border-radius:8px !important;background:linear-gradient(135deg,#002FA7,#0b1530) !important;border:1.5px solid #38bdf8 !important;color:#e0f2fe !important;font-family:monospace !important;font-size:12px !important;font-weight:bold !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;box-shadow:0 0 16px rgba(0,47,167,0.9),inset 0 0 8px rgba(56,189,248,0.35) !important;user-select:none !important;';
         document.body.appendChild(fab);
 
         const extContainer = document.getElementById('extensions_settings');
@@ -367,7 +366,6 @@
             syncPromptToST();
         };
 
-        // 监听角色切换事件 + 定时巡检，确保切卡时立刻隐藏/激活
         const ctx = getSTContext();
         if (ctx?.eventSource && ctx?.event_types?.CHAT_CHANGED) {
             ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, syncPromptToST);
