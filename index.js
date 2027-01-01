@@ -1,7 +1,7 @@
 (function () {
     const MODULE_NAME = 'gl_survival_director';
     const PROMPT_KEY = 'gl_director_injection';
-    const POS_STORAGE_KEY = 'gl_dir_fab_pos_v1';
+    const POS_STORAGE_KEY = 'gl_dir_fab_pos_v2';
     const BOUND_CHAR_KEYWORD = '独孤求败';
 
     const STORY_STAGES = [
@@ -85,6 +85,15 @@
         if (ctx?.saveSettingsDebounced) ctx.saveSettingsDebounced();
     }
 
+    function resetFabPosition(el) {
+        if (!el) return;
+        try { localStorage.removeItem(POS_STORAGE_KEY); } catch (e) {}
+        el.style.setProperty('left', 'auto', 'important');
+        el.style.setProperty('bottom', 'auto', 'important');
+        el.style.setProperty('right', '14px', 'important');
+        el.style.setProperty('top', '110px', 'important');
+    }
+
     function syncPromptToST() {
         const ctx = getSTContext();
         if (!ctx?.setExtensionPrompt) return;
@@ -97,12 +106,12 @@
             ctx.setExtensionPrompt(PROMPT_KEY, '', 1, 2);
             if (fab) fab.style.setProperty('display', 'none', 'important');
             if (overlay) overlay.classList.remove('is-open');
-            if (extBtn) extBtn.textContent = '【末路求生主脑 v1.4】已绑定独孤求败（休眠中）';
+            if (extBtn) extBtn.textContent = '【末路求生主脑 v1.5】已绑定独孤求败（休眠中）';
             return;
         }
 
         if (fab) fab.style.setProperty('display', 'flex', 'important');
-        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑 v1.4】（已激活）';
+        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑 v1.5】（已激活）';
 
         const settings = loadSettings();
         const parts = [];
@@ -129,21 +138,19 @@
         el.textContent = `档案:${stage ? stage.id.toUpperCase() : 'NONE'}${hasDungeon}${hasEvent}`;
     }
 
-    // 让悬浮球支持手机触屏+鼠标自由拖拽并记忆位置
     function makeDraggable(el, onClickCallback) {
         let isDragging = false;
         let hasMoved = false;
         let startX = 0, startY = 0;
         let origLeft = 0, origTop = 0;
 
-        // 读取上次保存的位置
         try {
             const saved = JSON.parse(localStorage.getItem(POS_STORAGE_KEY) || 'null');
             if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-                const maxL = Math.max(8, window.innerWidth - 46);
-                const maxT = Math.max(8, window.innerHeight - 46);
+                const maxL = Math.max(8, window.innerWidth - 48);
+                const maxT = Math.max(8, window.innerHeight - 80);
                 el.style.setProperty('left', Math.min(Math.max(8, saved.left), maxL) + 'px', 'important');
-                el.style.setProperty('top', Math.min(Math.max(8, saved.top), maxT) + 'px', 'important');
+                el.style.setProperty('top', Math.min(Math.max(60, saved.top), maxT) + 'px', 'important');
                 el.style.setProperty('right', 'auto', 'important');
                 el.style.setProperty('bottom', 'auto', 'important');
             }
@@ -163,9 +170,7 @@
             if (!isDragging) return;
             const dx = clientX - startX;
             const dy = clientY - startY;
-            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-                hasMoved = true;
-            }
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) hasMoved = true;
             if (!hasMoved) return;
             const maxL = window.innerWidth - el.offsetWidth - 6;
             const maxT = window.innerHeight - el.offsetHeight - 6;
@@ -190,7 +195,6 @@
             }
         };
 
-        // 触屏事件
         el.addEventListener('touchstart', (e) => {
             if (e.touches.length !== 1) return;
             onStart(e.touches[0].clientX, e.touches[0].clientY);
@@ -209,27 +213,20 @@
             }
         }, { passive: false });
 
-        // 鼠标事件（电脑端也能拖）
-        el.addEventListener('mousedown', (e) => {
-            onStart(e.clientX, e.clientY);
-        });
-        window.addEventListener('mousemove', (e) => {
-            if (isDragging) onMove(e.clientX, e.clientY);
-        });
-        window.addEventListener('mouseup', () => {
-            if (isDragging) onEnd();
-        });
+        el.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => { if (isDragging) onMove(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', () => { if (isDragging) onEnd(); });
     }
 
     function initUI() {
         if (!document.body || document.getElementById('gl-dir-fab')) return;
 
-        // 轻透磨砂玻璃小圆球 + 浅克莱因蓝极简星芒图标
+        // 浅冰蓝磨砂玻璃圆球（柔和不突兀，但浅色背景一眼可见），默认从顶部 110px 定位
         const fab = document.createElement('div');
         fab.id = 'gl-dir-fab';
-        fab.title = '长按拖动位置 / 轻点打开主脑';
-        fab.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;filter:drop-shadow(0 0 3px rgba(56,189,248,0.5));"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon><circle cx="12" cy="12" r="2" fill="#38bdf8" stroke="none"></circle></svg>`;
-        fab.style.cssText = 'position:fixed !important;right:14px !important;bottom:145px !important;z-index:2147483646 !important;width:38px !important;height:38px !important;border-radius:50% !important;background:rgba(255,255,255,0.78) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important;border:1px solid rgba(59,130,246,0.45) !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:grab !important;box-shadow:0 2px 12px rgba(0,47,167,0.16),inset 0 0 6px rgba(255,255,255,0.8) !important;user-select:none !important;touch-action:none !important;pointer-events:auto !important;';
+        fab.title = '按住拖动 / 轻点打开主脑';
+        fab.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon><circle cx="12" cy="12" r="2.2" fill="#2563eb" stroke="none"></circle></svg>`;
+        fab.style.cssText = 'position:fixed !important;right:14px !important;top:110px !important;z-index:2147483646 !important;width:40px !important;height:40px !important;border-radius:50% !important;background:rgba(219,234,254,0.92) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important;border:1.5px solid rgba(37,99,235,0.65) !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:grab !important;box-shadow:0 3px 12px rgba(0,47,167,0.22) !important;user-select:none !important;touch-action:none !important;pointer-events:auto !important;';
         document.documentElement.appendChild(fab);
 
         const extContainer = document.getElementById('extensions_settings');
@@ -237,7 +234,7 @@
             const extBox = document.createElement('div');
             extBox.id = 'gl-dir-ext-btn';
             extBox.style.cssText = 'margin:8px 0;padding:8px 12px;background:#060b18;border:1px solid #38bdf8;border-radius:6px;color:#e0f2fe;text-align:center;cursor:pointer;font-weight:bold;font-size:12.5px;';
-            extBox.textContent = '【末路求生主脑 v1.4】检测绑定角色中...';
+            extBox.textContent = '【末路求生主脑 v1.5】检测绑定角色中...';
             extBox.onclick = () => {
                 if (!isBoundCharacterActive()) {
                     alert('当前插件已专属绑定给【独孤求败】，请先进入独孤求败的聊天再打开哦～');
@@ -316,7 +313,10 @@
 
                 <div class="gl-dir-status">
                     <span id="gl-dir-status-txt">SYNC: READY</span>
-                    <button class="gl-dir-close" id="gl-dir-close-bottom">收起面板</button>
+                    <div style="display:flex;gap:6px;">
+                        <button class="gl-dir-close" id="gl-dir-reset-pos" style="background:rgba(56,189,248,0.18);border-color:#38bdf8;color:#bae6fd;">找回小球</button>
+                        <button class="gl-dir-close" id="gl-dir-close-bottom">收起</button>
+                    </div>
                 </div>
             </div>
         `;
@@ -375,6 +375,10 @@
         makeDraggable(fab, () => overlay.classList.add('is-open'));
         document.getElementById('gl-dir-close-top').onclick = closePanel;
         document.getElementById('gl-dir-close-bottom').onclick = closePanel;
+        document.getElementById('gl-dir-reset-pos').onclick = () => {
+            resetFabPosition(fab);
+            closePanel();
+        };
         overlay.onclick = (e) => { if (e.target === overlay) closePanel(); };
 
         overlay.querySelectorAll('.gl-tab-btn').forEach(btn => {
