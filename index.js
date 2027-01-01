@@ -1,6 +1,7 @@
 (function () {
     const MODULE_NAME = 'gl_survival_director';
     const PROMPT_KEY = 'gl_director_injection';
+    const POS_STORAGE_KEY = 'gl_dir_fab_pos_v1';
     const BOUND_CHAR_KEYWORD = '独孤求败';
 
     const STORY_STAGES = [
@@ -96,12 +97,12 @@
             ctx.setExtensionPrompt(PROMPT_KEY, '', 1, 2);
             if (fab) fab.style.setProperty('display', 'none', 'important');
             if (overlay) overlay.classList.remove('is-open');
-            if (extBtn) extBtn.textContent = '【末路求生主脑 v1.3】已绑定独孤求败（休眠中）';
+            if (extBtn) extBtn.textContent = '【末路求生主脑 v1.4】已绑定独孤求败（休眠中）';
             return;
         }
 
         if (fab) fab.style.setProperty('display', 'flex', 'important');
-        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑 v1.3】（已激活）';
+        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑 v1.4】（已激活）';
 
         const settings = loadSettings();
         const parts = [];
@@ -128,15 +129,107 @@
         el.textContent = `档案:${stage ? stage.id.toUpperCase() : 'NONE'}${hasDungeon}${hasEvent}`;
     }
 
+    // 让悬浮球支持手机触屏+鼠标自由拖拽并记忆位置
+    function makeDraggable(el, onClickCallback) {
+        let isDragging = false;
+        let hasMoved = false;
+        let startX = 0, startY = 0;
+        let origLeft = 0, origTop = 0;
+
+        // 读取上次保存的位置
+        try {
+            const saved = JSON.parse(localStorage.getItem(POS_STORAGE_KEY) || 'null');
+            if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+                const maxL = Math.max(8, window.innerWidth - 46);
+                const maxT = Math.max(8, window.innerHeight - 46);
+                el.style.setProperty('left', Math.min(Math.max(8, saved.left), maxL) + 'px', 'important');
+                el.style.setProperty('top', Math.min(Math.max(8, saved.top), maxT) + 'px', 'important');
+                el.style.setProperty('right', 'auto', 'important');
+                el.style.setProperty('bottom', 'auto', 'important');
+            }
+        } catch (e) {}
+
+        const onStart = (clientX, clientY) => {
+            isDragging = true;
+            hasMoved = false;
+            const rect = el.getBoundingClientRect();
+            startX = clientX;
+            startY = clientY;
+            origLeft = rect.left;
+            origTop = rect.top;
+        };
+
+        const onMove = (clientX, clientY) => {
+            if (!isDragging) return;
+            const dx = clientX - startX;
+            const dy = clientY - startY;
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+                hasMoved = true;
+            }
+            if (!hasMoved) return;
+            const maxL = window.innerWidth - el.offsetWidth - 6;
+            const maxT = window.innerHeight - el.offsetHeight - 6;
+            const newL = Math.min(Math.max(6, origLeft + dx), maxL);
+            const newT = Math.min(Math.max(6, origTop + dy), maxT);
+            el.style.setProperty('left', newL + 'px', 'important');
+            el.style.setProperty('top', newT + 'px', 'important');
+            el.style.setProperty('right', 'auto', 'important');
+            el.style.setProperty('bottom', 'auto', 'important');
+        };
+
+        const onEnd = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (hasMoved) {
+                const rect = el.getBoundingClientRect();
+                try {
+                    localStorage.setItem(POS_STORAGE_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+                } catch (e) {}
+            } else {
+                onClickCallback();
+            }
+        };
+
+        // 触屏事件
+        el.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        el.addEventListener('touchmove', (e) => {
+            if (!isDragging || e.touches.length !== 1) return;
+            e.preventDefault();
+            onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        el.addEventListener('touchend', (e) => {
+            if (isDragging) {
+                e.preventDefault();
+                onEnd();
+            }
+        }, { passive: false });
+
+        // 鼠标事件（电脑端也能拖）
+        el.addEventListener('mousedown', (e) => {
+            onStart(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) onMove(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            if (isDragging) onEnd();
+        });
+    }
+
     function initUI() {
         if (!document.body || document.getElementById('gl-dir-fab')) return;
 
-        // 挂载到 html 根节点，彻底绕开所有美化主题对 body 的遮挡或裁剪
+        // 轻透磨砂玻璃小圆球 + 浅克莱因蓝极简星芒图标
         const fab = document.createElement('div');
         fab.id = 'gl-dir-fab';
-        fab.textContent = 'DIR';
-        fab.title = '打开末路求生·AI导演主脑';
-        fab.style.cssText = 'position:fixed !important;right:12px !important;top:46% !important;z-index:2147483646 !important;width:44px !important;height:44px !important;border-radius:10px !important;background:linear-gradient(135deg,#002FA7,#0b1530) !important;border:2px solid #38bdf8 !important;color:#ffffff !important;font-family:monospace !important;font-size:12px !important;font-weight:bold !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;box-shadow:0 0 18px rgba(0,47,167,0.95),0 0 8px rgba(56,189,248,0.6) !important;user-select:none !important;pointer-events:auto !important;';
+        fab.title = '长按拖动位置 / 轻点打开主脑';
+        fab.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;filter:drop-shadow(0 0 3px rgba(56,189,248,0.5));"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon><circle cx="12" cy="12" r="2" fill="#38bdf8" stroke="none"></circle></svg>`;
+        fab.style.cssText = 'position:fixed !important;right:14px !important;bottom:145px !important;z-index:2147483646 !important;width:38px !important;height:38px !important;border-radius:50% !important;background:rgba(255,255,255,0.78) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important;border:1px solid rgba(59,130,246,0.45) !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:grab !important;box-shadow:0 2px 12px rgba(0,47,167,0.16),inset 0 0 6px rgba(255,255,255,0.8) !important;user-select:none !important;touch-action:none !important;pointer-events:auto !important;';
         document.documentElement.appendChild(fab);
 
         const extContainer = document.getElementById('extensions_settings');
@@ -144,7 +237,7 @@
             const extBox = document.createElement('div');
             extBox.id = 'gl-dir-ext-btn';
             extBox.style.cssText = 'margin:8px 0;padding:8px 12px;background:#060b18;border:1px solid #38bdf8;border-radius:6px;color:#e0f2fe;text-align:center;cursor:pointer;font-weight:bold;font-size:12.5px;';
-            extBox.textContent = '【末路求生主脑 v1.3】检测绑定角色中...';
+            extBox.textContent = '【末路求生主脑 v1.4】检测绑定角色中...';
             extBox.onclick = () => {
                 if (!isBoundCharacterActive()) {
                     alert('当前插件已专属绑定给【独孤求败】，请先进入独孤求败的聊天再打开哦～');
@@ -279,7 +372,7 @@
         renderEventStatus();
 
         const closePanel = () => overlay.classList.remove('is-open');
-        fab.onclick = () => overlay.classList.add('is-open');
+        makeDraggable(fab, () => overlay.classList.add('is-open'));
         document.getElementById('gl-dir-close-top').onclick = closePanel;
         document.getElementById('gl-dir-close-bottom').onclick = closePanel;
         overlay.onclick = (e) => { if (e.target === overlay) closePanel(); };
