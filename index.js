@@ -1,6 +1,8 @@
 (function () {
     const MODULE_NAME = 'gl_survival_director';
     const PROMPT_KEY = 'gl_director_injection';
+    // 专属绑定角色名关键词（只有聊这个角色时才会激活插件）
+    const BOUND_CHAR_KEYWORD = '独孤求败';
 
     const STORY_STAGES = [
         {
@@ -62,6 +64,14 @@
         return window.SillyTavern?.getContext ? window.SillyTavern.getContext() : null;
     }
 
+    // 判断当前是否处于【独孤求败】的聊天中
+    function isBoundCharacterActive() {
+        const ctx = getSTContext();
+        if (!ctx) return false;
+        const charName = ctx.name2 || ctx.characters?.[ctx.characterId]?.name || '';
+        return charName.includes(BOUND_CHAR_KEYWORD);
+    }
+
     function loadSettings() {
         const ctx = getSTContext();
         if (!ctx) return { ...DEFAULT_SETTINGS };
@@ -79,6 +89,23 @@
     function syncPromptToST() {
         const ctx = getSTContext();
         if (!ctx?.setExtensionPrompt) return;
+
+        const fab = document.getElementById('gl-dir-fab');
+        const extBtn = document.getElementById('gl-dir-ext-btn');
+        const overlay = document.getElementById('gl-dir-overlay');
+
+        // 如果不是独孤求败，自动休眠并清空注入，绝不污染别的角色卡
+        if (!isBoundCharacterActive()) {
+            ctx.setExtensionPrompt(PROMPT_KEY, '', 1, 2);
+            if (fab) fab.classList.remove('is-visible');
+            if (overlay) overlay.classList.remove('is-open');
+            if (extBtn) extBtn.textContent = '【末路求生主脑】已绑定独孤求败（当前休眠中）';
+            return;
+        }
+
+        // 是独孤求败，显示按钮并注入提示词
+        if (fab) fab.classList.add('is-visible');
+        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑】面板（已激活）';
 
         const settings = loadSettings();
         const parts = [];
@@ -100,42 +127,43 @@
         const el = document.getElementById('gl-dir-status-txt');
         if (!el) return;
         const stage = STORY_STAGES.find(s => s.id === settings.stageId);
-        const hasDungeon = settings.activeDungeon ? ' | 盲盒副本已加密' : '';
-        const hasEvent = settings.customEvent ? ' | 有待触发事件' : '';
-        el.textContent = `档案: ${stage ? stage.id.toUpperCase() : 'NONE'}${hasDungeon}${hasEvent}`;
+        const hasDungeon = settings.activeDungeon ? ' | 盲盒已加密' : '';
+        const hasEvent = settings.customEvent ? ' | 有事件' : '';
+        el.textContent = `档案:${stage ? stage.id.toUpperCase() : 'NONE'}${hasDungeon}${hasEvent}`;
     }
 
     function initUI() {
         if (!document.body || document.getElementById('gl-dir-fab')) return;
 
-        // 1. 强力置顶悬浮按钮（自带内联样式防主题覆盖）
         const fab = document.createElement('div');
         fab.id = 'gl-dir-fab';
         fab.textContent = 'DIR';
         fab.title = '打开末路求生·AI导演主脑';
-        fab.style.cssText = 'position:fixed !important;right:14px !important;bottom:160px !important;z-index:999999 !important;width:44px !important;height:44px !important;border-radius:8px !important;background:linear-gradient(135deg,#002FA7,#0b1530) !important;border:1.5px solid #38bdf8 !important;color:#e0f2fe !important;font-family:monospace !important;font-size:12px !important;font-weight:bold !important;display:flex !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;box-shadow:0 0 16px rgba(0,47,167,0.9) !important;';
         document.body.appendChild(fab);
 
-        // 2. 扩展菜单里的备用入口按钮
         const extContainer = document.getElementById('extensions_settings');
         if (extContainer && !document.getElementById('gl-dir-ext-btn')) {
             const extBox = document.createElement('div');
             extBox.id = 'gl-dir-ext-btn';
-            extBox.style.cssText = 'margin:8px 0;padding:8px 12px;background:#060b18;border:1px solid #38bdf8;border-radius:6px;color:#e0f2fe;text-align:center;cursor:pointer;font-weight:bold;font-size:13px;';
-            extBox.textContent = '打开【末路求生·AI导演主脑】面板';
-            extBox.onclick = () => document.getElementById('gl-dir-overlay')?.classList.add('is-open');
+            extBox.style.cssText = 'margin:8px 0;padding:8px 12px;background:#060b18;border:1px solid #38bdf8;border-radius:6px;color:#e0f2fe;text-align:center;cursor:pointer;font-weight:bold;font-size:12.5px;';
+            extBox.textContent = '【末路求生主脑】检测绑定角色中...';
+            extBox.onclick = () => {
+                if (!isBoundCharacterActive()) {
+                    alert('当前插件已专属绑定给【独孤求败】，请先进入独孤求败的聊天再打开哦～');
+                    return;
+                }
+                document.getElementById('gl-dir-overlay')?.classList.add('is-open');
+            };
             extContainer.prepend(extBox);
         }
 
-        // 3. 主面板
         const overlay = document.createElement('div');
         overlay.id = 'gl-dir-overlay';
-        overlay.style.zIndex = '1000000';
         overlay.innerHTML = `
             <div id="gl-dir-panel">
                 <div class="gl-dir-header">
-                    <span class="gl-dir-title">&lt; DIRECTOR_OS // 战争迷雾模式</span>
-                    <button class="gl-dir-close" id="gl-dir-close-btn">CLOSE</button>
+                    <span class="gl-dir-title">&lt; DIRECTOR_OS // 独孤求败专属</span>
+                    <button class="gl-dir-close" id="gl-dir-close-top">关闭 ✕</button>
                 </div>
 
                 <div class="gl-dir-tabs">
@@ -151,7 +179,7 @@
                     </div>
 
                     <div class="gl-tab-pane" id="gl-pane-dungeon">
-                        <div style="font-size:11px;color:#7dd3fc;">AI将在后台秘密构思新副本（含规则与隐藏破局点）并直接加密载入，保留完整探索感：</div>
+                        <div style="font-size:11px;color:#7dd3fc;">AI将在后台秘密构思新副本（含规则与隐藏破局点）并直接加密载入：</div>
                         <div class="gl-row">
                             <select id="gl-dg-rank" class="gl-select" style="width:48%;">
                                 <option value="随机未知等级（B级到S级之间随机）" selected>随机盲盒等级</option>
@@ -173,7 +201,7 @@
 
                         <details style="margin-top:4px;border:1px solid rgba(96,165,250,0.25);padding:6px 9px;background:rgba(4,9,20,0.75);">
                             <summary style="cursor:pointer;font-size:11px;color:#64748b;user-select:none;">防卡死紧急解密（慎点，含剧透）</summary>
-                            <textarea id="gl-dg-text" class="gl-textarea" style="margin-top:8px;min-height:90px;" placeholder="这里仅在需要手动查看或修改时使用..."></textarea>
+                            <textarea id="gl-dg-text" class="gl-textarea" style="margin-top:8px;min-height:85px;" placeholder="这里仅在需要手动查看或修改时使用..."></textarea>
                             <button class="gl-btn gl-btn-sub" id="gl-dg-save-edit" style="margin-top:6px;width:100%;">保存手动修改</button>
                         </details>
                     </div>
@@ -187,7 +215,7 @@
                         </div>
 
                         <div style="font-size:11px;color:#64748b;margin-top:4px;">或者手动输入你想暗中安排的剧情：</div>
-                        <textarea id="gl-dir-custom" class="gl-textarea" style="min-height:70px;" placeholder="选填：如果你有具体想玩的点子，可以直接写在这里..."></textarea>
+                        <textarea id="gl-dir-custom" class="gl-textarea" style="min-height:65px;" placeholder="选填：如果你有具体想玩的点子，可以直接写在这里..."></textarea>
                         <div class="gl-row">
                             <button class="gl-btn gl-btn-sub" id="gl-dir-apply-btn">生效手动指令</button>
                             <button class="gl-btn gl-btn-danger" id="gl-dir-clear-btn" style="flex:0.5;">清除事件</button>
@@ -197,7 +225,7 @@
 
                 <div class="gl-dir-status">
                     <span id="gl-dir-status-txt">SYNC: READY</span>
-                    <span>FOG: ON</span>
+                    <button class="gl-dir-close" id="gl-dir-close-bottom">收起面板</button>
                 </div>
             </div>
         `;
@@ -252,9 +280,11 @@
         renderDungeonCard();
         renderEventStatus();
 
+        const closePanel = () => overlay.classList.remove('is-open');
         fab.onclick = () => overlay.classList.add('is-open');
-        document.getElementById('gl-dir-close-btn').onclick = () => overlay.classList.remove('is-open');
-        overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.remove('is-open'); };
+        document.getElementById('gl-dir-close-top').onclick = closePanel;
+        document.getElementById('gl-dir-close-bottom').onclick = closePanel;
+        overlay.onclick = (e) => { if (e.target === overlay) closePanel(); };
 
         overlay.querySelectorAll('.gl-tab-btn').forEach(btn => {
             btn.onclick = () => {
@@ -337,10 +367,16 @@
             syncPromptToST();
         };
 
+        // 监听角色切换事件 + 定时巡检，确保切卡时立刻隐藏/激活
+        const ctx = getSTContext();
+        if (ctx?.eventSource && ctx?.event_types?.CHAT_CHANGED) {
+            ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, syncPromptToST);
+        }
+        setInterval(syncPromptToST, 1500);
+
         syncPromptToST();
     }
 
-    // 多重保险启动，确保酒馆1.16.0必加载
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initUI);
     } else {
