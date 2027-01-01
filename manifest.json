@@ -1,0 +1,12 @@
+{
+    "display_name": "末路求生·AI导演主脑",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "小汐 & Gemini",
+    "version": "1.0.0",
+    "homePage": "",
+    "auto_update": false
+}
