@@ -1,0 +1,574 @@
+{
+    "display_name": "末路求生·AI导演主脑",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "小汐 & Gemini",
+    "version": "1.0.0",
+    "homePage": "",
+    "auto_update": false
+}
+/* 悬浮呼出按钮 */
+#gl-dir-fab {
+    position: fixed;
+    right: 12px;
+    bottom: 135px;
+    z-index: 9998;
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #002FA7, #0b1530);
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(0, 47, 167, 0.85), inset 0 0 8px rgba(56, 189, 248, 0.35);
+    user-select: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+#gl-dir-fab:active {
+    transform: scale(0.92);
+}
+
+/* 遮罩与主面板 */
+#gl-dir-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 16, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    box-sizing: border-box;
+}
+#gl-dir-overlay.is-open {
+    display: flex;
+}
+
+#gl-dir-panel {
+    width: 100%;
+    max-width: 390px;
+    max-height: 82vh;
+    background: #060b18;
+    background-image:
+        radial-gradient(circle at 12% 8%, rgba(0, 47, 167, 0.55) 0%, transparent 50%),
+        radial-gradient(circle at 88% 92%, rgba(56, 189, 248, 0.16) 0%, transparent 50%),
+        linear-gradient(rgba(96, 165, 250, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(96, 165, 250, 0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    box-shadow: 0 0 28px rgba(0, 47, 167, 0.55);
+    color: #dbeafe;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+
+/* 顶部栏 */
+.gl-dir-header {
+    padding: 11px 14px;
+    background: linear-gradient(90deg, rgba(0, 47, 167, 0.5), rgba(8, 15, 32, 0.9));
+    border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.gl-dir-title {
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: #38bdf8;
+    letter-spacing: 0.8px;
+}
+.gl-dir-close {
+    background: rgba(255, 42, 77, 0.18);
+    border: 1px solid rgba(255, 42, 77, 0.6);
+    color: #fda4af;
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+/* 标签切换栏 */
+.gl-dir-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    background: rgba(5, 10, 22, 0.85);
+}
+.gl-tab-btn {
+    padding: 9px 4px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #93c5fd;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.gl-tab-btn.active {
+    color: #ffffff;
+    border-bottom-color: #38bdf8;
+    background: rgba(0, 47, 167, 0.32);
+    text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+
+/* 内容滚动区 */
+.gl-dir-content {
+    padding: 12px 14px;
+    overflow-y: auto;
+    flex: 1;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.gl-tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+}
+.gl-tab-pane.active {
+    display: flex;
+}
+
+/* 阶段卡片 */
+.gl-stage-item {
+    padding: 9px 10px;
+    background: rgba(10, 18, 38, 0.75);
+    border: 1px solid rgba(96, 165, 250, 0.25);
+    border-left: 3px solid #334155;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.gl-stage-item.selected {
+    background: linear-gradient(135deg, rgba(0, 47, 167, 0.4), rgba(10, 18, 38, 0.9));
+    border-color: rgba(56, 189, 248, 0.65);
+    border-left: 3px solid #38bdf8;
+    box-shadow: 0 0 12px rgba(0, 47, 167, 0.4);
+}
+.gl-stage-name {
+    font-weight: bold;
+    color: #e0f2fe;
+    font-size: 12.5px;
+    margin-bottom: 3px;
+}
+.gl-stage-desc {
+    font-size: 11px;
+    color: #93c5fd;
+}
+
+/* 表单与按钮 */
+.gl-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.gl-select, .gl-textarea {
+    width: 100%;
+    background: rgba(4, 9, 20, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #e0f2fe;
+    padding: 7px 9px;
+    font-size: 12px;
+    box-sizing: border-box;
+    border-radius: 3px;
+    font-family: inherit;
+}
+.gl-textarea {
+    min-height: 110px;
+    resize: vertical;
+    line-height: 1.5;
+}
+.gl-btn {
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #002FA7, #1d4ed8);
+    border: 1px solid #38bdf8;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 3px;
+    text-align: center;
+    flex: 1;
+}
+.gl-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.gl-btn-sub {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    color: #bae6fd;
+}
+.gl-btn-danger {
+    background: rgba(255, 42, 77, 0.18);
+    border: 1px solid rgba(255, 42, 77, 0.6);
+    color: #fda4af;
+}
+
+/* 底部状态栏 */
+.gl-dir-status {
+    padding: 8px 14px;
+    background: rgba(4, 8, 18, 0.95);
+    border-top: 1px dashed rgba(56, 189, 248, 0.3);
+    font-family: "Courier New", monospace;
+    font-size: 10.5px;
+    color: #7dd3fc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+(function () {
+    const MODULE_NAME = 'gl_survival_director';
+    const PROMPT_KEY = 'gl_director_injection';
+
+    // 加密主线库：界面只展示悬疑代号，完整大纲仅在后台偷偷注入给AI
+    const STORY_STAGES = [
+        {
+            id: 'none',
+            name: '自由探索（无主线干预）',
+            desc: '关闭主线引导，自由赶路、日常互动，由末世公路自然演化。',
+            prompt: ''
+        },
+        {
+            id: 's2_mine',
+            name: '档案 01 // 未知四人副本 [已加密]',
+            desc: '状态：待探索 · 检测到跨区恶意信号波动，明日副本似乎暗藏杀机...',
+            prompt: '【导演主线引导-阶段一（请勿直接剧透给用户，让其自然探索）】当前处于第二季前半：四人副本开启，黑天鹅与D44区老大「风流债主」暗中动用「副本难度更换卡」将独孤求败换入高死亡率A级副本「死亡矿区」。众人身中矿毒，须在24小时内通关取解药。独孤求败可化名“服役少爷”行事，与孤鹰九号及{{user}}联手反杀怀有恶意的玩家（如甜心小鹿、一往情深），危急关头可动用SSS召唤卡召出银龙少年清场。出本后用喝茶卡清算黑天鹅，并筹备升级四级载具。'
+        },
+        {
+            id: 's2_rain',
+            name: '档案 02 // 异常气象与合区 [已加密]',
+            desc: '状态：待探索 · 天空正在变暗，各分区边界开始松动，新的猎杀即将开始...',
+            prompt: '【导演主线引导-阶段二（请勿直接剧透给用户，让其自然探索）】当前处于第二季后半：天灾「黑雨」降临，十个分区强制合并为「D06大区」，各区榜一展开角力（如E67区赵家天霸建铁血盟收保护费）。独孤求败追杀仇敌风流债主并顺手救下「西风凉上安」，夺取核心芯片将座驾升级为全域首辆五级载具；随后小群成员「灶台小王子」遇险，发动喝茶卡邀独孤求败火速救场。'
+        },
+        {
+            id: 's3_mark',
+            name: '档案 03 // 全域通缉与新变数 [已加密]',
+            desc: '状态：待探索 · 高阶载具引发了某种未知的追踪机制，暗处有非人视线降临...',
+            prompt: '【导演主线引导-阶段三（请勿直接剧透给用户，让其自然探索）】当前处于第三季：成为全域首辆五级车主后，独孤求败被系统烙下「七七追杀印记」遭全区围猎。他将追杀者视作送财童子一一反杀收割，期间多次凭极速身手白嫖怪物商人（小紫、小绿、小红），收拾红玫瑰联盟。沉寂的龙族再度降临，自恋军师「求生界花瓶」加入小队，众人休整备战高级合区。'
+        },
+        {
+            id: 's4_market',
+            name: '档案 04 // 终局死局与诡异站点 [已加密]',
+            desc: '状态：待探索 · 检测到S级规则波动、背叛阴影与沉睡百年的未知存在...',
+            prompt: '【导演主线引导-阶段四（请勿直接剧透给用户，让其自然探索）】当前处于第四季：载具升6级触发3小时硬直冻结期，叛徒林清茗与高级合区夜哥设伏，危机后独孤求败成功晋升6级车、体质破300。随后D06大区人口跌破30万触发「零号列车站」淘汰副本，答对恶魔领主问题获得保释令牌；持龙族少主请帖闯入S级规则副本「活体夜市」，冒用西风凉上安身份撞车、用「最终解释权钢笔」篡改规则、保释收服沉睡百年的罪猫BOSS，最终空间锁定彻底清算仇敌。'
+        },
+        {
+            id: 'infinite',
+            name: '∞ 未知公路 // 无限盲盒模式',
+            desc: '状态：完全未知 · 由AI主脑自主生成全新的天灾、高级合区与诡异规则副本。',
+            prompt: '【导演主线引导-无限探索模式】当前已进入原创无限公路阶段：请你作为《公路求生榜一》的末世系统主脑，自主构思全新的公路天灾、高级合区势力博弈、神秘非人NPC商会以及高智商规则类副本。所有危机与破局点请通过环境线索、爆爆播报和NPC对话逐步释放，给{{user}}留出充分的推理与探索空间。保持独孤求败杀伐果断、爱卡Bug的爽剧节奏。'
+        }
+    ];
+
+    // 盲盒随机事件池（点击后随机抽一个偷偷注入，不剧透给用户）
+    const BLIND_EVENTS = [
+        '请立刻通过车载管家「爆爆」拉响系统提示，发布一个限时【公路突发任务】（包含明确目标、时间限制与丰厚奖励，如稀有道具卡或升级核心），但不要直接说出最优解，留给独孤求败与{{user}}商讨探索。',
+        '请在公路前方安排偶遇一位神秘的非人原住民NPC（如狐狸家族商队、怪物商人小紫/小绿，或公路垃圾站管事），对方手里藏着看似鸡肋实则暗藏玄机的稀有物品，触发一场博弈或卡漏洞白嫖的趣味互动。',
+        '请安排一场突发危机：公屏突然有人悬赏独孤求败的坐标，或者有一伙自以为是的敌对玩家在前方设下埋伏/陷阱，等待独孤求败和{{user}}察觉异常并反杀收割。',
+        '请让E66精英小群（灶台小王子、服役少爷、锅得强、孤鹰九号）突然响起紧急消息，有人在探索途中撞见了诡异现象或稀缺资源点，向车内求助或分享关键线索。',
+        '请在公路旁刷出一个散发诡异气息的【未知特殊物资箱/废弃站点】，表面看似诱人实则附带某种隐藏的末世规则或小陷阱，等待{{user}}和独孤求败决定是否停车探索。',
+        '请让外部天灾气候突然发生异变（如极寒骤降、酸雾弥漫或异变怪物潮逼近），迫使车队必须在有限时间内做出路线抉择或寻找临时庇护点。'
+    ];
+
+    const DEFAULT_SETTINGS = {
+        stageId: 's2_mine',
+        activeDungeon: '',
+        activeDungeonRank: '',
+        customEvent: '',
+        isBlindEvent: false
+    };
+
+    function getSTContext() {
+        return window.SillyTavern?.getContext ? window.SillyTavern.getContext() : null;
+    }
+
+    function loadSettings() {
+        const ctx = getSTContext();
+        if (!ctx) return { ...DEFAULT_SETTINGS };
+        if (!ctx.extensionSettings[MODULE_NAME]) {
+            ctx.extensionSettings[MODULE_NAME] = { ...DEFAULT_SETTINGS };
+        }
+        return ctx.extensionSettings[MODULE_NAME];
+    }
+
+    function saveSettings() {
+        const ctx = getSTContext();
+        if (ctx?.saveSettingsDebounced) ctx.saveSettingsDebounced();
+    }
+
+    function syncPromptToST() {
+        const ctx = getSTContext();
+        if (!ctx?.setExtensionPrompt) return;
+
+        const settings = loadSettings();
+        const parts = [];
+
+        const stage = STORY_STAGES.find(s => s.id === settings.stageId);
+        if (stage && stage.prompt) {
+            parts.push(stage.prompt);
+        }
+        if (settings.activeDungeon && settings.activeDungeon.trim()) {
+            parts.push(`【当前已秘密载入的盲盒副本企划（严禁一次性剧透全部规则与破局点！请通过场景细节、系统播报与NPC线索让{{user}}和独孤求败一步步探索发现）】\n${settings.activeDungeon.trim()}`);
+        }
+        if (settings.customEvent && settings.customEvent.trim()) {
+            parts.push(`【导演实时剧情指令（请在下一轮回复中自然触发）】\n${settings.customEvent.trim()}`);
+        }
+
+        const finalPrompt = parts.join('\n\n');
+        ctx.setExtensionPrompt(PROMPT_KEY, finalPrompt, 1, 2);
+        updateStatusFooter(settings);
+    }
+
+    function updateStatusFooter(settings) {
+        const el = document.getElementById('gl-dir-status-txt');
+        if (!el) return;
+        const stage = STORY_STAGES.find(s => s.id === settings.stageId);
+        const hasDungeon = settings.activeDungeon ? ' | 盲盒副本已加密' : '';
+        const hasEvent = settings.customEvent ? ' | 有待触发事件' : '';
+        el.textContent = `档案: ${stage ? stage.id.toUpperCase() : 'NONE'}${hasDungeon}${hasEvent}`;
+    }
+
+    function initUI() {
+        if (document.getElementById('gl-dir-fab')) return;
+
+        const fab = document.createElement('div');
+        fab.id = 'gl-dir-fab';
+        fab.textContent = 'DIR';
+        fab.title = '打开末路求生·AI导演主脑';
+        document.body.appendChild(fab);
+
+        const overlay = document.createElement('div');
+        overlay.id = 'gl-dir-overlay';
+        overlay.innerHTML = `
+            <div id="gl-dir-panel">
+                <div class="gl-dir-header">
+                    <span class="gl-dir-title">&lt; DIRECTOR_OS // 战争迷雾模式</span>
+                    <button class="gl-dir-close" id="gl-dir-close-btn">CLOSE</button>
+                </div>
+
+                <div class="gl-dir-tabs">
+                    <button class="gl-tab-btn active" data-tab="story">加密主线</button>
+                    <button class="gl-tab-btn" data-tab="dungeon">盲盒副本</button>
+                    <button class="gl-tab-btn" data-tab="director">导演事件</button>
+                </div>
+
+                <div class="gl-dir-content">
+                    <!-- 标签1：加密主线 -->
+                    <div class="gl-tab-pane active" id="gl-pane-story">
+                        <div style="font-size:11px;color:#7dd3fc;">主线内容已开启防剧透加密，选中后仅在后台引导AI推进：</div>
+                        <div id="gl-stage-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    </div>
+
+                    <!-- 标签2：盲盒副本构思器 -->
+                    <div class="gl-tab-pane" id="gl-pane-dungeon">
+                        <div style="font-size:11px;color:#7dd3fc;">AI将在后台秘密构思新副本（含规则与隐藏破局点）并直接加密载入，保留完整探索感：</div>
+                        <div class="gl-row">
+                            <select id="gl-dg-rank" class="gl-select" style="width:48%;">
+                                <option value="随机未知等级（B级到S级之间随机）" selected>随机盲盒等级</option>
+                                <option value="B级（常规搜刮/轻度危机）">B级 · 轻度危机</option>
+                                <option value="A级（高死亡率/限时逃生）">A级 · 限时逃生</option>
+                                <option value="S级（诡异规则/百年BOSS）">S级 · 规则诡异</option>
+                                <option value="SS级（合区淘汰/顶级势力混战）">SS级 · 合区混战</option>
+                            </select>
+                            <button class="gl-btn" id="gl-dg-gen-btn">生成并加密载入</button>
+                        </div>
+
+                        <div id="gl-dg-sealed-card" style="padding:12px;background:rgba(0,47,167,0.22);border:1px dashed rgba(56,189,248,0.55);border-radius:4px;font-family:'Courier New',monospace;font-size:11.5px;color:#bae6fd;line-height:1.6;">
+                            [ STATUS: EMPTY ]<br>当前未载入盲盒副本。点击上方按钮即可秘密生成。
+                        </div>
+
+                        <div class="gl-row">
+                            <button class="gl-btn gl-btn-danger" id="gl-dg-clear-btn">清空当前副本（通关后点我）</button>
+                        </div>
+
+                        <details style="margin-top:4px;border:1px solid rgba(96,165,250,0.25);padding:6px 9px;background:rgba(4,9,20,0.75);">
+                            <summary style="cursor:pointer;font-size:11px;color:#64748b;user-select:none;">防卡死紧急解密（慎点，含剧透）</summary>
+                            <textarea id="gl-dg-text" class="gl-textarea" style="margin-top:8px;min-height:90px;" placeholder="这里仅在需要手动查看或修改时使用..."></textarea>
+                            <button class="gl-btn gl-btn-sub" id="gl-dg-save-edit" style="margin-top:6px;width:100%;">保存手动修改</button>
+                        </details>
+                    </div>
+
+                    <!-- 标签3：导演盲盒事件 -->
+                    <div class="gl-tab-pane" id="gl-pane-director">
+                        <div style="font-size:11px;color:#7dd3fc;">不想自己想剧情？点一下随机盲盒，下一轮直接触发未知事件：</div>
+                        <button class="gl-btn" id="gl-act-blind" style="padding:11px;">触发 1 个未知盲盒事件（防剧透）</button>
+
+                        <div id="gl-dir-blind-status" style="padding:9px 10px;background:rgba(10,18,38,0.8);border-left:3px solid #38bdf8;font-size:11.5px;color:#93c5fd;">
+                            当前无待触发事件。
+                        </div>
+
+                        <div style="font-size:11px;color:#64748b;margin-top:4px;">或者手动输入你想暗中安排的剧情：</div>
+                        <textarea id="gl-dir-custom" class="gl-textarea" style="min-height:70px;" placeholder="选填：如果你有具体想玩的点子，可以直接写在这里..."></textarea>
+                        <div class="gl-row">
+                            <button class="gl-btn gl-btn-sub" id="gl-dir-apply-btn">生效手动指令</button>
+                            <button class="gl-btn gl-btn-danger" id="gl-dir-clear-btn" style="flex:0.5;">清除事件</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gl-dir-status">
+                    <span id="gl-dir-status-txt">SYNC: READY</span>
+                    <span>FOG: ON</span>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const settings = loadSettings();
+        const stageList = document.getElementById('gl-stage-list');
+        const dgText = document.getElementById('gl-dg-text');
+        const dgSealedCard = document.getElementById('gl-dg-sealed-card');
+        const customText = document.getElementById('gl-dir-custom');
+        const blindStatus = document.getElementById('gl-dir-blind-status');
+
+        function renderStages() {
+            stageList.innerHTML = '';
+            STORY_STAGES.forEach(st => {
+                const div = document.createElement('div');
+                div.className = 'gl-stage-item' + (settings.stageId === st.id ? ' selected' : '');
+                div.innerHTML = `<div class="gl-stage-name">${st.name}</div><div class="gl-stage-desc">${st.desc}</div>`;
+                div.onclick = () => {
+                    settings.stageId = st.id;
+                    saveSettings();
+                    renderStages();
+                    syncPromptToST();
+                };
+                stageList.appendChild(div);
+            });
+        }
+
+        function renderDungeonCard() {
+            dgText.value = settings.activeDungeon || '';
+            if (settings.activeDungeon && settings.activeDungeon.trim()) {
+                dgSealedCard.innerHTML = `<span style="color:#38bdf8;font-weight:bold;">[ ENCRYPTED // 盲盒副本已秘密载入 ]</span><br>危险评级：${settings.activeDungeonRank || '未知'}<br>规则、BOSS与破局点已全面隐藏。<br>直接回到聊天界面发消息，爆爆就会拉响传送警报～`;
+            } else {
+                dgSealedCard.innerHTML = `[ STATUS: EMPTY ]<br>当前未载入盲盒副本。点击上方按钮即可秘密生成。`;
+            }
+        }
+
+        function renderEventStatus() {
+            if (!settings.customEvent) {
+                blindStatus.textContent = '当前无待触发事件。';
+                customText.value = '';
+            } else if (settings.isBlindEvent) {
+                blindStatus.innerHTML = '<span style="color:#38bdf8;font-weight:bold;">[ 盲盒事件已装填 ]</span> 已向后台秘密注入 1 个未知事件，发消息即可遭遇！';
+                customText.value = '';
+            } else {
+                blindStatus.innerHTML = '<span style="color:#38bdf8;font-weight:bold;">[ 手动指令已生效 ]</span> 将在下一轮回复中触发。';
+                customText.value = settings.customEvent;
+            }
+        }
+
+        renderStages();
+        renderDungeonCard();
+        renderEventStatus();
+
+        fab.onclick = () => overlay.classList.add('is-open');
+        document.getElementById('gl-dir-close-btn').onclick = () => overlay.classList.remove('is-open');
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.remove('is-open'); };
+
+        overlay.querySelectorAll('.gl-tab-btn').forEach(btn => {
+            btn.onclick = () => {
+                overlay.querySelectorAll('.gl-tab-btn').forEach(b => b.classList.remove('active'));
+                overlay.querySelectorAll('.gl-tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(`gl-pane-${btn.dataset.tab}`).classList.add('active');
+            };
+        });
+
+        // 秘密生成并直接加密载入盲盒副本
+        const genBtn = document.getElementById('gl-dg-gen-btn');
+        genBtn.onclick = async () => {
+            const ctx = getSTContext();
+            if (!ctx?.generateQuietPrompt) {
+                alert('当前酒馆版本暂不支持静默生成哦～');
+                return;
+            }
+            const rank = document.getElementById('gl-dg-rank').value;
+            genBtn.disabled = true;
+            genBtn.textContent = '加密构思中...';
+            try {
+                const reqPrompt = `请你作为末世短剧《公路求生榜一》的副本策划，秘密设计一个全新的【${rank}】公路求生副本。要求契合男主独孤求败（废品回收职业、冷静腹黑、爱卡规则Bug）与辅助天赋队友的风格。请简明输出以下5项（总字数300字内）：\n1. 副本名称与背景\n2. 核心诡异规则（2-3条）\n3. 隐藏的卡Bug破局点\n4. 潜在敌对玩家或BOSS\n5. 通关稀有奖励`;
+                const res = await ctx.generateQuietPrompt({ quietPrompt: reqPrompt });
+                if (res) {
+                    settings.activeDungeon = res.trim();
+                    settings.activeDungeonRank = rank.split('（')[0];
+                    saveSettings();
+                    renderDungeonCard();
+                    syncPromptToST();
+                }
+            } catch (err) {
+                alert('构思失败，请检查API是否已连接：' + err.message);
+            } finally {
+                genBtn.disabled = false;
+                genBtn.textContent = '生成并加密载入';
+            }
+        };
+
+        document.getElementById('gl-dg-clear-btn').onclick = () => {
+            settings.activeDungeon = '';
+            settings.activeDungeonRank = '';
+            saveSettings();
+            renderDungeonCard();
+            syncPromptToST();
+        };
+
+        document.getElementById('gl-dg-save-edit').onclick = () => {
+            settings.activeDungeon = dgText.value.trim();
+            settings.activeDungeonRank = '手动编辑';
+            saveSettings();
+            renderDungeonCard();
+            syncPromptToST();
+            alert('已保存并重新载入！');
+        };
+
+        // 触发未知盲盒事件
+        document.getElementById('gl-act-blind').onclick = () => {
+            const picked = BLIND_EVENTS[Math.floor(Math.random() * BLIND_EVENTS.length)];
+            settings.customEvent = picked;
+            settings.isBlindEvent = true;
+            saveSettings();
+            renderEventStatus();
+            syncPromptToST();
+        };
+
+        document.getElementById('gl-dir-apply-btn').onclick = () => {
+            const val = customText.value.trim();
+            if (!val) return;
+            settings.customEvent = val;
+            settings.isBlindEvent = false;
+            saveSettings();
+            renderEventStatus();
+            syncPromptToST();
+        };
+
+        document.getElementById('gl-dir-clear-btn').onclick = () => {
+            settings.customEvent = '';
+            settings.isBlindEvent = false;
+            saveSettings();
+            renderEventStatus();
+            syncPromptToST();
+        };
+
+        syncPromptToST();
+    }
+
+    jQuery(async () => {
+        initUI();
+    });
+})();
