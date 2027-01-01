@@ -96,13 +96,12 @@
             ctx.setExtensionPrompt(PROMPT_KEY, '', 1, 2);
             if (fab) fab.style.setProperty('display', 'none', 'important');
             if (overlay) overlay.classList.remove('is-open');
-            if (extBtn) extBtn.textContent = '【末路求生主脑】已绑定独孤求败（当前休眠中）';
+            if (extBtn) extBtn.textContent = '【末路求生主脑 v1.3】已绑定独孤求败（休眠中）';
             return;
         }
 
-        // 强行显示悬浮球（无视外部CSS缓存）
         if (fab) fab.style.setProperty('display', 'flex', 'important');
-        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑】面板（已激活）';
+        if (extBtn) extBtn.textContent = '打开【末路求生·AI导演主脑 v1.3】（已激活）';
 
         const settings = loadSettings();
         const parts = [];
@@ -132,20 +131,20 @@
     function initUI() {
         if (!document.body || document.getElementById('gl-dir-fab')) return;
 
-        // 悬浮球：全内联最高优先级样式，绝不被遮挡
+        // 挂载到 html 根节点，彻底绕开所有美化主题对 body 的遮挡或裁剪
         const fab = document.createElement('div');
         fab.id = 'gl-dir-fab';
         fab.textContent = 'DIR';
         fab.title = '打开末路求生·AI导演主脑';
-        fab.style.cssText = 'position:fixed !important;right:14px !important;bottom:160px !important;z-index:2147483646 !important;width:44px !important;height:44px !important;border-radius:8px !important;background:linear-gradient(135deg,#002FA7,#0b1530) !important;border:1.5px solid #38bdf8 !important;color:#e0f2fe !important;font-family:monospace !important;font-size:12px !important;font-weight:bold !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;box-shadow:0 0 16px rgba(0,47,167,0.9),inset 0 0 8px rgba(56,189,248,0.35) !important;user-select:none !important;';
-        document.body.appendChild(fab);
+        fab.style.cssText = 'position:fixed !important;right:12px !important;top:46% !important;z-index:2147483646 !important;width:44px !important;height:44px !important;border-radius:10px !important;background:linear-gradient(135deg,#002FA7,#0b1530) !important;border:2px solid #38bdf8 !important;color:#ffffff !important;font-family:monospace !important;font-size:12px !important;font-weight:bold !important;display:none !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;box-shadow:0 0 18px rgba(0,47,167,0.95),0 0 8px rgba(56,189,248,0.6) !important;user-select:none !important;pointer-events:auto !important;';
+        document.documentElement.appendChild(fab);
 
         const extContainer = document.getElementById('extensions_settings');
         if (extContainer && !document.getElementById('gl-dir-ext-btn')) {
             const extBox = document.createElement('div');
             extBox.id = 'gl-dir-ext-btn';
             extBox.style.cssText = 'margin:8px 0;padding:8px 12px;background:#060b18;border:1px solid #38bdf8;border-radius:6px;color:#e0f2fe;text-align:center;cursor:pointer;font-weight:bold;font-size:12.5px;';
-            extBox.textContent = '【末路求生主脑】检测绑定角色中...';
+            extBox.textContent = '【末路求生主脑 v1.3】检测绑定角色中...';
             extBox.onclick = () => {
                 if (!isBoundCharacterActive()) {
                     alert('当前插件已专属绑定给【独孤求败】，请先进入独孤求败的聊天再打开哦～');
@@ -228,7 +227,7 @@
                 </div>
             </div>
         `;
-        document.body.appendChild(overlay);
+        document.documentElement.appendChild(overlay);
 
         const settings = loadSettings();
         const stageList = document.getElementById('gl-stage-list');
