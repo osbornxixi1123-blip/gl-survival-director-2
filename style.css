@@ -1,101 +1,107 @@
 /* 悬浮呼出按钮 */
 #gl-dir-fab {
-    position: fixed;
-    right: 12px;
-    bottom: 135px;
-    z-index: 9998;
-    width: 44px;
-    height: 44px;
-    border-radius: 6px;
-    background: linear-gradient(135deg, #002FA7, #0b1530);
-    border: 1px solid #38bdf8;
-    color: #e0f2fe;
-    font-family: "Courier New", monospace;
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 0.5px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 0 14px rgba(0, 47, 167, 0.85), inset 0 0 8px rgba(56, 189, 248, 0.35);
-    user-select: none;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: fixed !important;
+    right: 14px !important;
+    bottom: 160px !important;
+    z-index: 999998 !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 8px !important;
+    background: linear-gradient(135deg, #002FA7, #0b1530) !important;
+    border: 1.5px solid #38bdf8 !important;
+    color: #e0f2fe !important;
+    font-family: "Courier New", monospace !important;
+    font-size: 12px !important;
+    font-weight: bold !important;
+    display: none;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 0 16px rgba(0, 47, 167, 0.9), inset 0 0 8px rgba(56, 189, 248, 0.35) !important;
+    user-select: none !important;
 }
-#gl-dir-fab:active {
-    transform: scale(0.92);
+#gl-dir-fab.is-visible {
+    display: flex !important;
 }
 
-/* 遮罩与主面板 */
+/* 全屏遮罩（强制居中不卡顶） */
 #gl-dir-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 16, 0.65);
-    backdrop-filter: blur(4px);
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    box-sizing: border-box;
+    display: none !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    background: rgba(2, 6, 16, 0.72) !important;
+    backdrop-filter: blur(4px) !important;
+    z-index: 2147483647 !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding: 56px 12px 24px !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
 }
 #gl-dir-overlay.is-open {
-    display: flex;
+    display: flex !important;
 }
 
+/* 主面板（限制高度，内部滚动） */
 #gl-dir-panel {
-    width: 100%;
-    max-width: 390px;
-    max-height: 82vh;
-    background: #060b18;
+    width: 94% !important;
+    max-width: 380px !important;
+    max-height: 76dvh !important;
+    margin: 0 auto !important;
+    background: #060b18 !important;
     background-image:
         radial-gradient(circle at 12% 8%, rgba(0, 47, 167, 0.55) 0%, transparent 50%),
         radial-gradient(circle at 88% 92%, rgba(56, 189, 248, 0.16) 0%, transparent 50%),
         linear-gradient(rgba(96, 165, 250, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(96, 165, 250, 0.05) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px;
-    border: 1px solid rgba(56, 189, 248, 0.5);
-    box-shadow: 0 0 28px rgba(0, 47, 167, 0.55);
-    color: #dbeafe;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        linear-gradient(90deg, rgba(96, 165, 250, 0.05) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px !important;
+    border: 1px solid rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 0 28px rgba(0, 47, 167, 0.65) !important;
+    color: #dbeafe !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 6px !important;
 }
 
-/* 顶部栏 */
 .gl-dir-header {
     padding: 11px 14px;
-    background: linear-gradient(90deg, rgba(0, 47, 167, 0.5), rgba(8, 15, 32, 0.9));
+    background: linear-gradient(90deg, rgba(0, 47, 167, 0.55), rgba(8, 15, 32, 0.92));
     border-bottom: 1px solid rgba(56, 189, 248, 0.35);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
 }
 .gl-dir-title {
     font-family: "Courier New", monospace;
     font-size: 12px;
     font-weight: bold;
     color: #38bdf8;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
 }
 .gl-dir-close {
-    background: rgba(255, 42, 77, 0.18);
-    border: 1px solid rgba(255, 42, 77, 0.6);
-    color: #fda4af;
+    background: rgba(255, 42, 77, 0.25);
+    border: 1px solid rgba(255, 42, 77, 0.75);
+    color: #ffe4e6;
     font-family: "Courier New", monospace;
     font-size: 11px;
-    padding: 2px 8px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 3px;
     cursor: pointer;
 }
 
-/* 标签切换栏 */
 .gl-dir-tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-    background: rgba(5, 10, 22, 0.85);
+    background: rgba(5, 10, 22, 0.9);
+    flex-shrink: 0;
 }
 .gl-tab-btn {
     padding: 9px 4px;
@@ -106,22 +112,20 @@
     font-size: 12px;
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.2s;
 }
 .gl-tab-btn.active {
     color: #ffffff;
     border-bottom-color: #38bdf8;
-    background: rgba(0, 47, 167, 0.32);
-    text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    background: rgba(0, 47, 167, 0.35);
 }
 
-/* 内容滚动区 */
 .gl-dir-content {
     padding: 12px 14px;
     overflow-y: auto;
     flex: 1;
     font-size: 12.5px;
     line-height: 1.5;
+    -webkit-overflow-scrolling: touch;
 }
 .gl-tab-pane {
     display: none;
@@ -132,41 +136,25 @@
     display: flex;
 }
 
-/* 阶段卡片 */
 .gl-stage-item {
     padding: 9px 10px;
-    background: rgba(10, 18, 38, 0.75);
+    background: rgba(10, 18, 38, 0.78);
     border: 1px solid rgba(96, 165, 250, 0.25);
     border-left: 3px solid #334155;
     cursor: pointer;
-    transition: all 0.2s;
 }
 .gl-stage-item.selected {
-    background: linear-gradient(135deg, rgba(0, 47, 167, 0.4), rgba(10, 18, 38, 0.9));
+    background: linear-gradient(135deg, rgba(0, 47, 167, 0.45), rgba(10, 18, 38, 0.92));
     border-color: rgba(56, 189, 248, 0.65);
     border-left: 3px solid #38bdf8;
-    box-shadow: 0 0 12px rgba(0, 47, 167, 0.4);
 }
-.gl-stage-name {
-    font-weight: bold;
-    color: #e0f2fe;
-    font-size: 12.5px;
-    margin-bottom: 3px;
-}
-.gl-stage-desc {
-    font-size: 11px;
-    color: #93c5fd;
-}
+.gl-stage-name { font-weight: bold; color: #e0f2fe; font-size: 12.5px; margin-bottom: 3px; }
+.gl-stage-desc { font-size: 11px; color: #93c5fd; }
 
-/* 表单与按钮 */
-.gl-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
+.gl-row { display: flex; gap: 8px; align-items: center; }
 .gl-select, .gl-textarea {
     width: 100%;
-    background: rgba(4, 9, 20, 0.9);
+    background: rgba(4, 9, 20, 0.92);
     border: 1px solid rgba(56, 189, 248, 0.4);
     color: #e0f2fe;
     padding: 7px 9px;
@@ -175,11 +163,7 @@
     border-radius: 3px;
     font-family: inherit;
 }
-.gl-textarea {
-    min-height: 110px;
-    resize: vertical;
-    line-height: 1.5;
-}
+.gl-textarea { min-height: 85px; resize: vertical; line-height: 1.5; }
 .gl-btn {
     padding: 8px 12px;
     background: linear-gradient(135deg, #002FA7, #1d4ed8);
@@ -192,30 +176,19 @@
     text-align: center;
     flex: 1;
 }
-.gl-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-.gl-btn-sub {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(96, 165, 250, 0.45);
-    color: #bae6fd;
-}
-.gl-btn-danger {
-    background: rgba(255, 42, 77, 0.18);
-    border: 1px solid rgba(255, 42, 77, 0.6);
-    color: #fda4af;
-}
+.gl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.gl-btn-sub { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(96, 165, 250, 0.45); color: #bae6fd; }
+.gl-btn-danger { background: rgba(255, 42, 77, 0.2); border: 1px solid rgba(255, 42, 77, 0.65); color: #fda4af; }
 
-/* 底部状态栏 */
 .gl-dir-status {
-    padding: 8px 14px;
-    background: rgba(4, 8, 18, 0.95);
-    border-top: 1px dashed rgba(56, 189, 248, 0.3);
+    padding: 8px 12px;
+    background: rgba(4, 8, 18, 0.96);
+    border-top: 1px dashed rgba(56, 189, 248, 0.35);
     font-family: "Courier New", monospace;
     font-size: 10.5px;
     color: #7dd3fc;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
 }
